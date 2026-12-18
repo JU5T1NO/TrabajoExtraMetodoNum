@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Métodos numéricos: RK4 y splines cúbicos</title>
+<meta name="claude:search" content="Calculadora de métodos numéricos con Runge-Kutta 4 para EDO de primer y segundo orden, splines cúbicos naturales, tabla de datos editable, lectura de CSV, TXT y Excel, vista previa de la ecuación, procedimiento paso a paso y gráficas comparativas.">
+<style>
+:root{--bg:#f3f6f4;--sf:#fff;--tx:#14231d;--mu:#5b6b64;--ln:#d5dedb;--ac:#0b6e5c;--ex:#6d4bb5;--pt:#c2410c;--er:#b91c1c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1815;--sf:#17231f;--tx:#e6f0ec;--mu:#93a69e;--ln:#2a3b35;--ac:#4fd1b0;--ex:#b79cf5;--pt:#fb923c;--er:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1815;--sf:#17231f;--tx:#e6f0ec;--mu:#93a69e;--ln:#2a3b35;--ac:#4fd1b0;--ex:#b79cf5;--pt:#fb923c;--er:#f87171;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:20px 16px 40px}
+h1{font:600 1.6rem/1.2 Georgia,"Times New Roman",serif;margin:8px 0 2px}
+h2{font:600 1.05rem Georgia,serif;margin:0 0 10px}
+h3{font:600 1.1rem Georgia,serif;margin:18px 0 6px;color:var(--ac)}
+p{margin:6px 0}p.s{color:var(--mu);max-width:66ch}.au{margin:0 0 8px;font-weight:600;color:var(--ac)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.tab{background:var(--sf);color:var(--tx);border:1px solid var(--ln);flex:1 1 150px}
+.tab[aria-selected=true]{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+section{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:16px;margin-bottom:14px}
+.t1,.t2,.t3{display:none}
+body[data-t="1"] .t1,body[data-t="2"] .t2,body[data-t="3"] .t3{display:block}
+[hidden]{display:none!important}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:8px}
+.w{flex:1 1 130px}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mu);gap:4px;flex:1 1 110px}
+input,textarea,select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:8px;width:100%;box-sizing:border-box}
+button{font:inherit;font-weight:600;background:var(--ac);color:var(--bg);border:0;border-radius:6px;padding:9px 18px;cursor:pointer}
+button.g{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.tb{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.tb button{padding:5px 10px;font-size:.85rem}
+.pv{background:var(--bg);border:1px dashed var(--ln);border-radius:6px;padding:8px 12px;font:1.15rem Cambria,Georgia,serif;min-height:1.6em;overflow-x:auto;white-space:nowrap;margin-bottom:10px}
+.pv small{font:.85rem "Segoe UI",sans-serif}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.fr>span{padding:0 4px}.fr>span:first-child{border-bottom:1.5px solid currentColor}
+.sq .ov{border-top:1.5px solid currentColor;padding:0 2px;margin-left:1px}
+sup{font-size:.7em;line-height:0}
+canvas{width:100%;height:290px;display:block;margin-top:10px;border:1px solid var(--ln);border-radius:6px;background:var(--bg)}
+.lg{display:flex;flex-wrap:wrap;gap:14px;font-size:.82rem;color:var(--mu);margin:8px 0 14px}
+.lg i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:.82rem;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:4px 9px;border-bottom:1px solid var(--ln);white-space:nowrap}
+th{color:var(--mu);font-weight:600}
+#dt{max-width:440px}#dt td{padding:3px}#dt input{padding:5px 8px;text-align:right}#dt td:first-child{color:var(--mu);text-align:center}
+.mx td{text-align:center}.sm{width:auto}
+.fm{font-family:Cambria,Georgia,serif;font-style:italic;background:var(--bg);padding:8px 10px;border-radius:6px;overflow-x:auto}
+.ok{background:var(--bg);border-left:3px solid var(--ac);padding:8px 12px;border-radius:4px}
+ul{margin:6px 0;padding-left:20px}li{margin:4px 0}
+#msg{color:var(--er);font-weight:600;margin-top:10px}
+small{color:var(--mu)}b{color:var(--ac)}
+</style>
+</head>
+<body data-t="1">
+<main>
+<h1>Métodos numéricos: RK4 y splines cúbicos</h1>
+<p class="au">Justin Mateus Trujillo Solis · 25190033</p>
+<p class="s">Escribe tus datos o tu EDO y obtén el procedimiento, las tablas, el resultado y la gráfica.</p>
+<div class="tabs" role="tablist">
+<button class="tab" role="tab" data-t="1" aria-selected="true">RK4 + Spline</button>
+<button class="tab" role="tab" data-t="2" aria-selected="false">Solo splines cúbicos</button>
+<button class="tab" role="tab" data-t="3" aria-selected="false">Solo RK4</button>
+</div>
+
+<section class="t1 t2">
+<h2>Datos (x, y)</h2>
+<div class="row">
+<label>Ejemplos del documento<select id="pre2"><option value="">— elegir —</option><option value="a">Ejemplo 1 (3 puntos)</option><option value="b">Ejemplo 2 (4 puntos)</option><option value="c">Datos de práctica (7 puntos)</option></select></label>
+<label>Cargar archivo (.csv, .txt, .xlsx, .xls)<input type="file" id="file" accept=".csv,.txt,.dat,.xlsx,.xls"></label>
+</div>
+<div class="tw"><table id="dt"><thead><tr><th>#</th><th>x</th><th>y</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="row"><button type="button" id="addr">+ Añadir fila</button><button type="button" class="g" id="clr">Vaciar tabla</button></div>
+<p><small>Escribe en la tabla, pulsa Enter para pasar a la siguiente casilla (en la última crea una fila nueva) o pega varias filas copiadas de Excel. En la pestaña 1 los datos son opcionales y se comparan con RK4.</small></p>
+<p><small><b>Formato del archivo.</b> Una fila por punto. <b>Excel (.xlsx, .xls):</b> los valores de <b>x van en la columna A</b> y los de <b>y en la columna B</b>; solo se lee la primera hoja y la fila 1 puede ser el encabezado (x, y). <b>CSV o TXT:</b> dos valores por línea (x primero, y después) separados por coma, punto y coma, espacio o tabulador; la coma decimal solo se admite si el separador es punto y coma. No se pueden repetir valores de x.</small></p>
+<div class="tw"><table class="sm"><tr><th></th><th>A</th><th>B</th></tr><tr><th>1</th><td>x</td><td>y</td></tr><tr><th>2</th><td>2</td><td>-1</td></tr><tr><th>3</th><td>3</td><td>2</td></tr></table></div>
+<div class="t2" style="margin-top:12px">
+<label>Evaluar el spline en x* (varios valores separados por comas)<input id="xd" value="0.75, 1.8"></label>
+<label style="margin-top:10px">Función original f(x) (opcional, para comparar en la gráfica)<input id="sx" data-lhs="f(x) = " placeholder="ejemplo: sin(x)" autocomplete="off"></label>
+<div data-for="sx" data-vars="x"></div>
+</div>
+</section>
+
+<section class="t1 t3">
+<h2>Ecuación diferencial</h2>
+<div class="row">
+<label>Ejemplos del curso<select id="pre1"><option value="">— elegir —</option><option value="a">Ejemplo RLC: q″+2q′+2q=12</option><option value="b">Tarea 1: x″+3x′+2x=0</option><option value="c">Tarea 2: q″+4q′+4q=0 (exacta corregida)</option><option value="d">1.er orden: y′ = y − x² + 1</option></select></label>
+<label>Orden de la EDO<select id="ord"><option value="1">1.er orden: y′ = f(x, y)</option><option value="2">2.º orden: y″ = f(x, y, z), con z = y′</option></select></label>
+</div>
+<label id="lf"><span id="lft">y′ = f(x, y)</span><input id="f" data-lhs="y′ = " autocomplete="off"></label>
+<div data-for="f" data-vars="x,y,z"></div>
+<div class="row">
+<label>x₀ (o t₀)<input id="x0" type="number" step="any"></label>
+<label>y₀<input id="y0" type="number" step="any"></label>
+<label id="lz" hidden>z₀ = y′(x₀)<input id="z0" type="number" step="any"></label>
+<label>Paso h<input id="h" type="number" step="any"></label>
+<label>x final<input id="xe" type="number" step="any"></label>
+</div>
+<label>Solución exacta y(x) (opcional, para medir el error)<input id="ex" data-lhs="y(x) = " autocomplete="off"></label>
+<div data-for="ex" data-vars="x"></div>
+<div class="t1"><label>x* para el spline sobre RK4 (varios, con comas)<input id="xr" value="0.35, 1.3"></label></div>
+</section>
+
+<section><button id="go">Calcular</button><div id="msg" role="alert"></div></section>
+<div id="out"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);let cid=0,Q=[];
+const FN={sin:Math.sin,cos:Math.cos,tan:Math.tan,exp:Math.exp,ln:Math.log,log:Math.log10,sqrt:Math.sqrt,abs:Math.abs};
+const bin=(l,r,op,h)=>({f:(x,y,z)=>op(l.f(x,y,z),r.f(x,y,z)),h});
+function compile(src){
+ if(!src.trim())throw Error('Escribe la ecuación.');
+ const s=src.toLowerCase().replace(/\s+/g,'').replace(/π/g,'pi').replace(/[−–]/g,'-').replace(/[×·]/g,'*').replace(/÷/g,'/');let p=0;
+ const pe=()=>{let v=pt();while(s[p]=='+'||s[p]=='-'){const m=s[p++]=='+',l=v,r=pt();v=m?bin(l,r,(a,b)=>a+b,l.h+' + '+r.h):bin(l,r,(a,b)=>a-b,l.h+' − '+r.h)}return v};
+ const pt=()=>{let v=pu();for(;;){const c=s[p];let m;if(c=='*'||c=='/'){p++;m=c}else if(c&&/[a-z(]/.test(c))m='i';else break;
+  const l=v,r=pu();v=m=='/'?bin(l,r,(a,b)=>a/b,`<span class="fr"><span>${l.h}</span><span>${r.h}</span></span>`):bin(l,r,(a,b)=>a*b,l.h+(m=='i'?'':' · ')+r.h)}return v};
+ const pu=()=>{if(s[p]=='-'){p++;const u=pu();return{f:(x,y,z)=>-u.f(x,y,z),h:'−'+u.h}}if(s[p]=='+'){p++;return pu()}return pw()};
+ const pw=()=>{const b=pa();if(s[p]=='^'){p++;const e=pu();return bin(b,e,Math.pow,b.h+'<sup>'+e.h+'</sup>')}return b};
+ const pa=()=>{
+  if(s[p]=='('){p++;const v=pe();if(s[p++]!=')')throw Error('Falta cerrar un paréntesis.');return{f:v.f,h:'('+v.h+')'}}
+  let m=/^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/.exec(s.slice(p));
+  if(m){p+=m[0].length;const n=parseFloat(m[0]);return{f:()=>n,h:m[0]}}
+  m=/^(sin|cos|tan|exp|ln|log|sqrt|abs)\(/.exec(s.slice(p));
+  if(m){const n=m[1];p+=n.length+1;const a=pe();if(s[p++]!=')')throw Error('Falta cerrar el paréntesis de '+n+'.');const g=FN[n];
+   return{f:(x,y,z)=>g(a.f(x,y,z)),h:n=='sqrt'?`<span class="sq">√<span class="ov">${a.h}</span></span>`:n=='abs'?`|${a.h}|`:`${n}(${a.h})`}}
+  if(s.startsWith('pi',p)){p+=2;return{f:()=>Math.PI,h:'π'}}
+  const c=s[p];
+  if(c=='x'||c=='t'){p++;return{f:x=>x,h:`<i>${c}</i>`}}
+  if(c=='y'){p++;return{f:(x,y)=>y,h:'<i>y</i>'}}
+  if(c=='z'){p++;return{f:(x,y,z)=>z,h:'<i>z</i>'}}
+  if(c=='e'){p++;return{f:()=>Math.E,h:'e'}}
+  throw Error(c?'No se entiende "'+s.slice(p,p+5)+'".':'La expresión está incompleta.')};
+ const v=pe();if(p<s.length)throw Error('No se entiende "'+s.slice(p,p+5)+'".');return v}
+
+/* ---- formato de números: decimales o ×10ⁿ ---- */
+const SUP={0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹','-':'⁻'},sup=n=>String(n).split('').map(c=>SUP[c]).join('');
+function sci(v,d=3){if(v===0)return'0';if(!isFinite(v))return String(v);const a=Math.abs(v);
+ if(a>=1e-6&&a<1e6)return(+v.toFixed(Math.min(12,Math.max(0,d-1-Math.floor(Math.log10(a)))))).toString();
+ let e=Math.floor(Math.log10(a)),m=+(v/10**e).toFixed(d-1);if(Math.abs(m)>=10){m/=10;e++}return m+'×10'+sup(e)}
+const fx=v=>{const a=Math.abs(v);return a!==0&&(a>=1e6||a<1e-4)?sci(v,4):(+v.toFixed(6)).toString()};
+const fd=(v,d)=>{if(!isFinite(v))return'—';const a=Math.abs(v);return a!==0&&a<Math.pow(10,-d)/2?sci(v):v.toFixed(d)},f6=v=>fd(v,6),f8=v=>fd(v,8);
+
+/* ---- datos ---- */
+const nm=v=>v!==undefined&&v.trim()!==''?+v:NaN;
+function parseData(t){const P=[];t.split(/\r?\n/).forEach(l=>{const c=l.includes(';')?l.split(';').map(v=>v.trim().replace(',','.')):l.trim().split(/[\s,]+/);const a=nm(c[0]),b=nm(c[1]);if(isFinite(a)&&isFinite(b))P.push([a,b])});return P.sort((u,v)=>u[0]-v[0])}
+const lst=s=>s.split(/[\s,;]+/).filter(Boolean).map(Number).filter(isFinite);
+const tb=$('dt').tBodies[0];
+function row(x='',y=''){const tr=document.createElement('tr');tr.innerHTML=`<td></td><td><input inputmode="decimal" value="${x}" aria-label="x"></td><td><input inputmode="decimal" value="${y}" aria-label="y"></td><td><button type="button" class="g del" title="Eliminar fila" aria-label="Eliminar fila">✕</button></td>`;tb.appendChild(tr)}
+const renum=()=>[...tb.rows].forEach((r,i)=>r.cells[0].textContent=i+1);
+function setRows(P){tb.innerHTML='';P.forEach(p=>row(p[0],p[1]));if(!P.length)row();renum()}
+const rawRows=()=>[...tb.rows].map(r=>[r.cells[1].firstChild.value,r.cells[2].firstChild.value]).filter(p=>p[0].trim()||p[1].trim());
+function getData(){const P=[];[...tb.rows].forEach((r,i)=>{const a=r.cells[1].firstChild.value.trim(),b=r.cells[2].firstChild.value.trim();if(!a&&!b)return;const x=nm(a.replace(',','.')),y=nm(b.replace(',','.'));if(!isFinite(x)||!isFinite(y))throw Error(`Fila ${i+1}: escribe dos números válidos (x e y).`);P.push([x,y])});return P.sort((u,v)=>u[0]-v[0])}
+tb.onclick=e=>{if(e.target.classList.contains('del')){e.target.closest('tr').remove();if(!tb.rows.length)row();renum()}};
+tb.onkeydown=e=>{if(e.key!='Enter'||e.target.tagName!='INPUT')return;e.preventDefault();let I=[...tb.querySelectorAll('input')];const i=I.indexOf(e.target);if(i==I.length-1){row();renum();I=[...tb.querySelectorAll('input')]}I[i+1].focus()};
+tb.addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(!/[\n\r]/.test(t.trim()))return;const P=parseData(t);if(P.length<2)return;e.preventDefault();setRows(rawRows().concat(P))});
+$('addr').onclick=()=>{row();renum();tb.lastChild.querySelector('input').focus()};
+$('clr').onclick=()=>{setRows([])};
+
+/* ---- teclado y vista previa de ecuaciones ---- */
+function attach(box){const inp=$(box.dataset.for),vars=(box.dataset.vars||'x').split(',');
+ const I=[['√','sqrt()',5,'raíz cuadrada de…'],['e^( )','e^()',3,'e elevado a…'],['x^( )','^()',2,'elevado a… (potencia)'],['a / b','()/()',1,'fracción: ( ) entre ( )'],['x²','^2',2,'al cuadrado'],['sin','sin()',4,'seno'],['cos','cos()',4,'coseno'],['tan','tan()',4,'tangente'],['ln','ln()',3,'logaritmo natural'],['log','log()',4,'logaritmo base 10'],['|a|','abs()',4,'valor absoluto'],['π','pi',2,'pi'],['( )','()',1,'paréntesis'],['+','+',1,''],['−','-',1,''],['×','*',1,'multiplicar'],...vars.map(v=>[v==='z'?'z (y′)':v,v,1,'variable '+v])];
+ box.innerHTML=`<div class="tb">${I.map((b,i)=>`<button type="button" class="g" title="${b[3]}" data-i="${i}">${b[0]}</button>`).join('')}</div><div class="pv" aria-live="polite"></div>`;
+ const pv=box.querySelector('.pv'),upd=()=>{const v=inp.value.trim();if(!v){pv.innerHTML='<small>Vista previa de lo que escribes…</small>';return}try{pv.innerHTML=(inp.dataset.lhs||'')+compile(v).h}catch(e){pv.innerHTML='<small>'+e.message+'</small>'}};
+ box.querySelectorAll('button').forEach(b=>b.onclick=()=>{const [,t,c]=I[b.dataset.i],a=inp.selectionStart??inp.value.length,z=inp.selectionEnd??a;inp.value=inp.value.slice(0,a)+t+inp.value.slice(z);inp.focus();inp.setSelectionRange(a+c,a+c);upd()});
+ inp.addEventListener('input',upd);upd()}
+
+/* ---- métodos ---- */
+function rk4v(F,x0,Y0,h,n){const X=[x0],Y=[Y0],K=[],add=(a,b,c)=>a.map((v,i)=>v+c*b[i]);let y=Y0;
+ for(let i=0;i<n;i++){const x=x0+i*h,k1=F(x,y),k2=F(x+h/2,add(y,k1,h/2)),k3=F(x+h/2,add(y,k2,h/2)),k4=F(x+h,add(y,k3,h));
+  y=y.map((v,j)=>v+h*(k1[j]+2*k2[j]+2*k3[j]+k4[j])/6);K.push([k1,k2,k3,k4]);X.push(x0+(i+1)*h);Y.push(y)}return{X,Y,K}}
+function spline(X,Y){const n=X.length,M=new Array(n).fill(0);
+ if(n>2){const a=[],b=[],c=[],d=[];
+  for(let i=1;i<n-1;i++){const h0=X[i]-X[i-1],h1=X[i+1]-X[i];a.push(h0);b.push(2*(h0+h1));c.push(h1);d.push(6*((Y[i+1]-Y[i])/h1-(Y[i]-Y[i-1])/h0))}
+  for(let i=1;i<a.length;i++){const w=a[i]/b[i-1];b[i]-=w*c[i-1];d[i]-=w*d[i-1]}
+  const m=a.length;M[m]=d[m-1]/b[m-1];for(let i=m-2;i>=0;i--)M[i+1]=(d[i]-c[i]*M[i+2])/b[i]}
+ const S=x=>{let i=0;while(i<n-2&&x>X[i+1])i++;const h=X[i+1]-X[i];
+  return M[i]*(X[i+1]-x)**3/(6*h)+M[i+1]*(x-X[i])**3/(6*h)+(Y[i]/h-M[i]*h/6)*(X[i+1]-x)+(Y[i+1]/h-M[i+1]*h/6)*(x-X[i])};
+ S.M=M;return S}
+const curve=(fn,a,b,N=200)=>Array.from({length:N+1},(_,i)=>{const x=a+(b-a)*i/N;return[x,fn(x)]});
+const LIM=30;
+function tbl(head,rows,cls){const cut=rows.length>LIM,R=cut?rows.slice(0,LIM):rows;
+ return`<div class="tw"><table class="${cls||''}"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${R.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`+(cut?`<small>Se muestran ${LIM} de ${rows.length} filas.</small>`:'')}
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const lg=S=>`<div class="lg">${S.map(s=>`<span><i style="background:var(${s.c});${s.k=='d'?'height:8px;width:8px;border-radius:50%':''}"></i>${s.n}</span>`).join('')}</div>`;
+function plot(id,S,marks){const cv=$(id);if(!cv)return;const r=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*r;cv.height=H*r;
+ const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);
+ const all=S.flatMap(s=>s.p).filter(p=>isFinite(p[1]));
+ const x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0]));let lo=Math.min(...all.map(p=>p[1])),hi=Math.max(...all.map(p=>p[1]));
+ const pd=(hi-lo)*.08||1;lo-=pd;hi+=pd;const L=56,R=12,T=10,B=24,px=x=>L+(x-x0)/((x1-x0)||1)*(W-L-R),py=y=>H-B-(y-lo)/(hi-lo)*(H-T-B);
+ g.strokeStyle=css('--ln');g.fillStyle=css('--mu');g.font='11px sans-serif';g.lineWidth=1;
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=py(v);g.beginPath();g.moveTo(L,y);g.lineTo(W-R,y);g.stroke();g.textAlign='right';g.fillText(fx(+v.toPrecision(4)),L-5,y+4)}
+ for(let i=0;i<=4;i++){const v=x0+(x1-x0)*i/4;g.textAlign='center';g.fillText(fx(+v.toPrecision(4)),px(v),H-8)}
+ S.forEach(s=>{if(s.k=='d'){g.fillStyle=css(s.c);s.p.forEach(p=>{g.beginPath();g.arc(px(p[0]),py(p[1]),s.r||3.5,0,7);g.fill()})}
+  else{g.beginPath();g.strokeStyle=css(s.c);g.lineWidth=s.w||2;g.setLineDash(s.d||[]);s.p.forEach((p,i)=>i?g.lineTo(px(p[0]),py(p[1])):g.moveTo(px(p[0]),py(p[1])));g.stroke();g.setLineDash([])}});
+ g.strokeStyle=css('--mu');g.lineWidth=1;g.setLineDash([3,3]);(marks||[]).forEach(m=>{if(m>=x0&&m<=x1){g.beginPath();g.moveTo(px(m),T);g.lineTo(px(m),H-B);g.stroke()}});g.setLineDash([])}
+function poly(A){let s='';[['x³',A[0]],['x²',A[1]],['x',A[2]],['',A[3]]].forEach(([v,a])=>{if(Math.abs(a)<1e-12)return;const m=fx(Math.abs(a)),t=(m=='1'&&v)?v:m+v;s+=s?(a<0?' − ':' + ')+t:(a<0?'−':'')+t});return s||'0'}
+
+/* ---- spline cúbico natural (notación del documento) ---- */
+function splineSec(title,X,Y,xs,extra,ef){
+ const n=X.length-1;if(n<1)throw Error('Se necesitan al menos 2 puntos para el spline.');
+ for(let i=1;i<=n;i++)if(!(X[i]>X[i-1]))throw Error('Hay valores de x repetidos: cada x debe aparecer una sola vez.');
+ const S=spline(X,Y),c=S.M.map(v=>v/2),id='c'+(cid++),hh=X.slice(0,-1).map((x,j)=>X[j+1]-x);
+ const C=hh.map((h,j)=>[Y[j],(Y[j+1]-Y[j])/h-h*(2*c[j]+c[j+1])/3,c[j],(c[j+1]-c[j])/(3*h)]);
+ const E=C.map(([a,b,q,d],j)=>{const t=X[j];return[d,q-3*d*t,b-2*q*t+3*d*t*t,a-b*t+q*t*t-d*t**3]});
+ let h=`<h3>${title}</h3><p><b>Paso 1. Planteamiento (frontera libre).</b> Con ${n+1} puntos hay ${n} tramos. En cada [x<sub>j</sub>, x<sub>j+1</sub>] se define el cúbico</p><p class="fm">S<sub>j</sub>(x) = a<sub>j</sub> + b<sub>j</sub>(x − x<sub>j</sub>) + c<sub>j</sub>(x − x<sub>j</sub>)² + d<sub>j</sub>(x − x<sub>j</sub>)³</p><p>que debe pasar por los puntos, y tener S, S′ y S″ continuas en los nodos interiores, con S″(x₀) = S″(x<sub>n</sub>) = 0. Se toma a<sub>j</sub> = f(x<sub>j</sub>) = y<sub>j</sub> y h<sub>j</sub> = x<sub>j+1</sub> − x<sub>j</sub>.</p>`;
+ h+=tbl(['j','x<sub>j</sub>','a<sub>j</sub>','h<sub>j</sub>'],X.map((x,j)=>[j,fx(x),fx(Y[j]),j<n?fx(hh[j]):'—']));
+ h+=`<p><b>Paso 2. Sistema lineal A·c = b</b> con c₀ = c<sub>n</sub> = 0 y, para j = 1, …, n−1:</p><p class="fm">h<sub>j−1</sub>c<sub>j−1</sub> + 2(h<sub>j−1</sub> + h<sub>j</sub>)c<sub>j</sub> + h<sub>j</sub>c<sub>j+1</sub> = 3(a<sub>j+1</sub> − a<sub>j</sub>)/h<sub>j</sub> − 3(a<sub>j</sub> − a<sub>j−1</sub>)/h<sub>j−1</sub></p>`;
+ if(n+1<=8){const A=Array.from({length:n+1},()=>new Array(n+1).fill(0)),r=new Array(n+1).fill(0);A[0][0]=1;A[n][n]=1;
+  for(let j=1;j<n;j++){A[j][j-1]=hh[j-1];A[j][j]=2*(hh[j-1]+hh[j]);A[j][j+1]=hh[j];r[j]=3*(Y[j+1]-Y[j])/hh[j]-3*(Y[j]-Y[j-1])/hh[j-1]}
+  h+=tbl([...A[0].map((_,j)=>'c<sub>'+j+'</sub>'),'','b'],A.map((q,i)=>[...q.map(fx),'|',fx(r[i])]),'mx')}
+ else h+=`<p><small>Es un sistema tridiagonal de ${n+1}×${n+1}; no se muestra la matriz completa por su tamaño.</small></p>`;
+ h+=`<p><b>Paso 3. Solución.</b> Al resolver (algoritmo de Thomas) se obtienen las c<sub>j</sub>, y luego b<sub>j</sub> = (a<sub>j+1</sub> − a<sub>j</sub>)/h<sub>j</sub> − h<sub>j</sub>(2c<sub>j</sub> + c<sub>j+1</sub>)/3 y d<sub>j</sub> = (c<sub>j+1</sub> − c<sub>j</sub>)/(3h<sub>j</sub>).</p>`;
+ h+=tbl(['j','a<sub>j</sub>','b<sub>j</sub>','c<sub>j</sub>','d<sub>j</sub>'],X.map((x,j)=>j<n?[j,...C[j].map(f6)]:[j,f6(Y[j]),'—',f6(c[j]),'—']));
+ h+=`<p><b>Paso 4. Polinomios por tramo.</b></p><ul>${C.slice(0,12).map((q,j)=>`<li>x ∈ [${fx(X[j])}, ${fx(X[j+1])}]: S<sub>${j}</sub>(x) = ${f6(q[0])} + ${f6(q[1])}(x − ${fx(X[j])}) + ${f6(q[2])}(x − ${fx(X[j])})² + ${f6(q[3])}(x − ${fx(X[j])})³<br>&nbsp;&nbsp;= ${poly(E[j])}</li>`).join('')}</ul>`+(n>12?`<small>Se muestran 12 de ${n} tramos.</small>`:'');
+ h+=`<p><b>Paso 5. Resultado (evaluación).</b></p>`;
+ if(!xs.length)h+='<p><small>Escribe uno o más x* para evaluar el spline.</small></p>';
+ xs.forEach(x=>{if(x<X[0]||x>X[n]){h+=`<p>x* = ${fx(x)}: fuera de [${fx(X[0])}, ${fx(X[n])}]; no se extrapola.</p>`;return}
+  let i=0;while(i<n-1&&x>X[i+1])i++;const t=x-X[i],q=C[i];
+  let l=`x* = ${fx(x)} está en el tramo ${i}: S<sub>${i}</sub>(${fx(x)}) = ${f6(q[0])} + ${f6(q[1])}(${f6(t)}) + ${f6(q[2])}(${f6(t)})² + ${f6(q[3])}(${f6(t)})³ = <b>${f8(S(x))}</b>`;
+  if(ef){const v=ef(x,0,0),e=Math.abs(S(x)-v);l+=`<br>Valor de la función original f(${fx(x)}) = ${f8(v)}; error absoluto = ${sci(e)}`+(v!==0?`; error relativo porcentual = ${sci(100*e/Math.abs(v))} %`:'')}
+  h+=`<p class="ok">${l}</p>`});
+ if(ef){let mx=0;for(let i=0;i<=400;i++){const x=X[0]+(X[n]-X[0])*i/400,e=Math.abs(S(x)-ef(x,0,0));if(isFinite(e))mx=Math.max(mx,e)}h+=`<p class="ok">Error máximo entre el spline y la función original en [${fx(X[0])}, ${fx(X[n])}] (400 puntos de muestra) ≈ <b>${sci(mx)}</b></p>`}
+ const S1=[{n:'Spline cúbico',p:curve(S,X[0],X[n]),c:'--ac',w:2.5},{n:'Nodos',p:X.map((x,i)=>[x,Y[i]]),c:'--ac',k:'d',r:3},...(ef?[{n:'Función original',p:curve(x=>ef(x,0,0),X[0],X[n]),c:'--ex',w:2,d:[6,4]}]:[]),...(extra||[])];
+ h+=`<canvas id="${id}"></canvas>`+lg(S1);Q.push(()=>plot(id,S1,xs));return{h,S}}
+
+/* ---- Runge-Kutta 4 (sistemas de primer orden) ---- */
+function rk4Sec(F,C,ord,ex,x0,Y0,h,xe){
+ if(!(h>0)||!(xe>x0)||h>xe-x0)throw Error('Revisa los datos: h > 0, x final > x₀ y h ≤ x final − x₀.');
+ const n=Math.round((xe-x0)/h);if(n>5000)throw Error('Demasiados pasos (máximo 5000). Aumenta h.');
+ const R=rk4v(F,x0,Y0,h,n),R2=rk4v(F,x0,Y0,h/2,2*n),{X,Y,K}=R,id='c'+(cid++);
+ if(Y.some(v=>v.some(w=>!isFinite(w)))||R2.Y.some(v=>v.some(w=>!isFinite(w))))throw Error('RK4 produjo valores no finitos. Revisa la ecuación o reduce h.');
+ const two=ord==2,N=two?['y₁','y₂']:['y'],vs=v=>v.length>1?'('+v.map(f6).join('; ')+')':f6(v[0]),D=i=>Math.abs(Y[i][0]-R2.Y[2*i][0]),add=(a,b,c)=>a.map((v,i)=>v+c*b[i]);
+ let o=`<h3>Runge-Kutta de 4.º orden (RK4)</h3>`;
+ o+=two?`<p><b>Paso 1. Sistema de primer orden.</b> Se definen y₁ = y e y₂ = y′ (z = y₂). Entonces:</p><p class="fm">dy₁/dx = y₂<br>dy₂/dx = ${C.h}</p><p>con y₁(${fx(x0)}) = ${fx(Y0[0])} e y₂(${fx(x0)}) = ${fx(Y0[1])}.</p>`:`<p><b>Paso 1. Problema de valor inicial.</b> y′ = ${C.h}, con y(${fx(x0)}) = ${fx(Y0[0])}.</p>`;
+ o+=`<p><b>Paso 2. Fórmulas de RK4</b> (vectoriales si hay dos variables), con h = ${fx(h)} y ${n} pasos de x₀ = ${fx(x0)} a x = ${fx(X[n])}:</p><p class="fm">k₁ = F(x<sub>i</sub>, Y<sub>i</sub>) &nbsp; k₂ = F(x<sub>i</sub>+h/2, Y<sub>i</sub>+h·k₁/2)<br>k₃ = F(x<sub>i</sub>+h/2, Y<sub>i</sub>+h·k₂/2) &nbsp; k₄ = F(x<sub>i</sub>+h, Y<sub>i</sub>+h·k₃)<br>Y<sub>i+1</sub> = Y<sub>i</sub> + (h/6)(k₁ + 2k₂ + 2k₃ + k₄)</p>`;
+ const k=K[0],pts=[[x0,Y[0]],[x0+h/2,add(Y[0],k[0],h/2)],[x0+h/2,add(Y[0],k[1],h/2)],[x0+h,add(Y[0],k[2],h)]];
+ o+=`<p><b>Paso 3. Primer paso en detalle.</b></p><ul>${pts.map((p,s)=>`<li>Paso ${'ABCD'[s]}: k<sub>${s+1}</sub> en (x; ${N.join('; ')}) = (${[p[0],...p[1]].map(fx).join('; ')}) ⇒ k<sub>${s+1}</sub> = ${vs(k[s])}</li>`).join('')}</ul><ul>${N.map((nm_,j)=>`<li>${nm_}(${fx(X[1])}) = ${fx(Y[0][j])} + ${fx(h)}/6·[${f6(k[0][j])} + 2(${f6(k[1][j])}) + 2(${f6(k[2][j])}) + ${f6(k[3][j])}] = <b>${f8(Y[1][j])}</b></li>`).join('')}</ul>`;
+ o+=`<p><b>Paso 4. Tabla de todos los pasos</b> (k entre paréntesis: ${two?'componente y₁; componente y₂':'un solo valor'}).</p>`+tbl(['i','x<sub>i</sub>',...N.map(q=>q+'<sub>i</sub>'),'k₁','k₂','k₃','k₄',...N.map(q=>q+'<sub>i+1</sub>'),'|y₁(h) − y₁(h/2)|',...(ex?['error exacto']:[])],K.map((q,i)=>[i,fx(X[i]),...Y[i].map(f8),...q.map(vs),...Y[i+1].map(f8),sci(D(i+1)),...(ex?[sci(Math.abs(Y[i+1][0]-ex(X[i+1],0,0)))]:[])]));
+ const yf=Y[n];let r=`<b>Resultado en x = ${fx(X[n])}:</b> `+(two?`y₁ = y = <b>${f8(yf[0])}</b> y y₂ = y′ = <b>${f8(yf[1])}</b>`:`y ≈ <b>${f8(yf[0])}</b>`)+`<br>Error estimado (Richardson, comparando h con h/2) ≈ ${sci(D(n)/15)}`;
+ if(ex){const v=ex(X[n],0,0),e=Math.abs(yf[0]-v);r+=`<br>Valor exacto = ${f8(v)}; error absoluto = ${sci(e)}`+(v!==0?`; error relativo porcentual = ${sci(100*e/Math.abs(v))} %`:'')+`<br>Cifras decimales correctas ≈ ${e>0?Math.max(0,Math.floor(-Math.log10(2*e))):'todas las mostradas'}`}
+ o+=`<p class="ok">${r}</p>`;
+ const S1=[{n:N[0]+(two?' = y':''),p:X.map((x,i)=>[x,Y[i][0]]),c:'--ac',w:2},{n:'Nodos RK4',p:X.map((x,i)=>[x,Y[i][0]]),c:'--ac',k:'d',r:3},...(two?[{n:'y₂ = y′',p:X.map((x,i)=>[x,Y[i][1]]),c:'--pt',w:1.5,d:[2,3]}]:[]),...(ex?[{n:'Solución exacta',p:curve(x=>ex(x,0,0),x0,X[n]),c:'--ex',w:2,d:[6,4]}]:[])];
+ o+=`<canvas id="${id}"></canvas>`+lg(S1);Q.push(()=>plot(id,S1,[]));return{X,Y,html:o}}
+
+function run(){
+ const msg=$('msg');msg.textContent='';Q=[];cid=0;const t=document.body.dataset.t;let out='';
+ try{
+  if(t=='2'){const D=getData(),sx=$('sx').value.trim();out=splineSec('Spline cúbico natural de los datos',D.map(p=>p[0]),D.map(p=>p[1]),lst($('xd').value),[],sx?compile(sx).f:null).h}
+  else{
+   const ord=+$('ord').value,C=compile($('f').value),exs=$('ex').value.trim(),ex=exs?compile(exs).f:null;
+   if(['x0','y0','h','xe'].concat(ord==2?['z0']:[]).some(k=>$(k).value===''))throw Error('Completa x₀, y₀'+(ord==2?', z₀':'')+', h y x final.');
+   const Y0=ord==2?[+$('y0').value,+$('z0').value]:[+$('y0').value],F=ord==2?(x,Y)=>[Y[1],C.f(x,Y[0],Y[1])]:(x,Y)=>[C.f(x,Y[0],0)];
+   const r=rk4Sec(F,C,ord,ex,+$('x0').value,Y0,+$('h').value,+$('xe').value);out=r.html;
+   if(t=='1'){const xf=r.X[r.X.length-1],D=getData().filter(p=>p[0]>=r.X[0]&&p[0]<=xf);
+    const s=splineSec('Spline cúbico sobre los nodos RK4 (variable y)',r.X,r.Y.map(v=>v[0]),lst($('xr').value),D.length?[{n:'Datos de la tabla',p:D,c:'--pt',k:'d',r:4.5}]:[],ex);out+=s.h;
+    if(D.length){let s2=0;const rows=D.map(p=>{const v=s.S(p[0]),e=Math.abs(v-p[1]);s2+=e*e;return[fx(p[0]),fx(p[1]),f6(v),sci(e)]});
+     out+=`<h3>Comparación: datos de la tabla vs spline de RK4</h3><p>Se evalúa el spline en cada x de la tabla y se mide la diferencia.</p>`+tbl(['x','dato y','spline RK4','|diferencia|'],rows)+`<p class="ok"><b>Resultado:</b> ${D.length} puntos comparados, RMSE = <b>${sci(Math.sqrt(s2/D.length))}</b></p>`}
+    else out+='<p><small>Ningún dato de la tabla cae dentro del intervalo de RK4, así que no se hizo comparación.</small></p>'}}
+ }catch(e){msg.textContent=e.message}
+ $('out').innerHTML=out;Q.forEach(q=>q())}
+
+/* ---- ejemplos, pestañas, archivo ---- */
+const PD={a:{P:[[2,-1],[3,2],[5,-7]],xs:'2.5, 4'},b:{P:[[-1,-1],[1,1],[2,5],[4,-2]],xs:'0, 1.5, 3'},c:{P:[[0,.5],[.5,1.4],[1,2.64],[1.5,4],[2,5.3],[2.5,6.2],[3,6.5]],xs:'0.75, 1.8'}};
+const PO={a:{o:2,f:'12 - 2*z - 2*y',x0:0,y0:0,z0:0,h:.1,xe:.1,ex:'6 - 6*exp(-x)*(cos(x)+sin(x))'},b:{o:2,f:'-3*z - 2*y',x0:0,y0:1,z0:0,h:.1,xe:.2,ex:'2*exp(-x) - exp(-2*x)'},c:{o:2,f:'-4*z - 4*y',x0:0,y0:2,z0:0,h:.1,xe:.1,ex:'(2+4*x)*exp(-2*x)'},d:{o:1,f:'y - x^2 + 1',x0:0,y0:.5,z0:0,h:.5,xe:3,ex:'(x+1)^2 - 0.5*exp(x)'}};
+function setOrder(){const o=$('ord').value,f=$('f');$('lz').hidden=o!='2';$('lft').textContent=o=='2'?'y″ = f(x, y, z)   con z = y′':'y′ = f(x, y)';f.dataset.lhs=o=='2'?'y″ = ':'y′ = ';f.dispatchEvent(new Event('input'))}
+$('ord').onchange=()=>{setOrder();run()};
+$('pre1').onchange=e=>{const q=PO[e.target.value];if(!q)return;$('ord').value=q.o;['f','x0','y0','z0','h','xe','ex'].forEach(k=>$(k).value=q[k]);setOrder();$('ex').dispatchEvent(new Event('input'));run()};
+$('pre2').onchange=e=>{const q=PD[e.target.value];if(!q)return;setRows(q.P);$('xd').value=q.xs;run()};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.body.dataset.t=b.dataset.t;document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x==b));run()});
+$('go').onclick=run;addEventListener('resize',()=>Q.forEach(q=>q()));matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>Q.forEach(q=>q()));
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const isX=/\.xlsx?$/i.test(f.name),rd=new FileReader();
+ rd.onload=()=>{try{let t;if(isX){if(!window.XLSX)throw Error('No se pudo cargar el lector de Excel (¿sin internet?). Guarda el archivo como .csv.');const wb=XLSX.read(rd.result,{type:'array'});t=XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]],{rawNumbers:true})}else t=rd.result;
+  const P=parseData(t);if(!P.length)throw Error('No se encontraron pares numéricos: x debe estar en la columna A e y en la columna B.');setRows(P);run()}catch(er){$('msg').textContent=er.message}};
+ isX?rd.readAsArrayBuffer(f):rd.readAsText(f);e.target.value=''};
+document.querySelectorAll('[data-for]').forEach(attach);
+setRows(PD.c.P);$('pre1').value='d';$('pre1').onchange({target:$('pre1')});
+</script>
+</body>
+</html>
